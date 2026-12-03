@@ -1,5 +1,7 @@
 #include "MenuWatch.h"
 
+#include "Watchdog.h"
+
 namespace fv::menus
 {
 	namespace
@@ -24,12 +26,12 @@ namespace fv::menus
 				if (!name) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
+				// every menu, so a freeze report shows what was open (LooksMenu, Pip-Boy, a container...)
+				watch::MenuEvent(name, e.opening);
+				log::info("menus: {} {} (thread {})", name, e.opening ? "opened" : "closed", ::GetCurrentThreadId());
 				for (std::size_t i = 0; i < kCount; ++i) {
 					if (kNames[i] == name) {
 						g_open[i] = e.opening;
-						if (i == kWorkshop) {
-							log::info("menus: WorkshopMenu {} (thread {})", e.opening ? "opened" : "closed", ::GetCurrentThreadId());
-						}
 						break;
 					}
 				}

@@ -1,6 +1,7 @@
 #include "Renderer.h"
 
 #include "Manager.h"
+#include "Watchdog.h"
 
 #include <intrin.h>
 
@@ -140,7 +141,11 @@ namespace fv::Renderer
 
 		HRESULT STDMETHODCALLTYPE HookedPresent(IDXGISwapChain* a_swapChain, UINT a_syncInterval, UINT a_flags)
 		{
+			if (a_swapChain == g_swapChain) {
+				watch::Frame();
+			}
 			if (a_swapChain == g_swapChain && g_device && g_context) {
+				watch::Scope step(watch::Side::kRender, watch::Stage::kPresentOurs);
 				const DWORD only = g_drawThread.load(std::memory_order_relaxed);
 				const DWORD self = ::GetCurrentThreadId();
 				if (only == 0 || only == self) {
@@ -150,6 +155,7 @@ namespace fv::Renderer
 						self, only);
 				}
 			}
+			watch::Scope rest(watch::Side::kRender, watch::Stage::kPresentGame);
 			return g_originalPresent(a_swapChain, a_syncInterval, a_flags);
 		}
 

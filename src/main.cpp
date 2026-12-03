@@ -5,6 +5,7 @@
 #include "Remote.h"
 #include "Renderer.h"
 #include "Settings.h"
+#include "Watchdog.h"
 
 namespace
 {
@@ -26,6 +27,7 @@ namespace
 			fv::menus::Watch();
 			fv::MediaSource::StartupMF();
 			fv::Renderer::Install();
+			fv::watch::Start();
 			break;
 		case F4SE::MessagingInterface::kPreLoadGame:
 			fv::Manager::Get().StopAll();
@@ -37,7 +39,12 @@ namespace
 				static bool preloaded = false;
 				if (!preloaded) {
 					preloaded = true;
-					fv::Screen::PreloadSlotTextures();
+					if (fv::Settings::Get().loadPlaceholdersOnLoad) {
+						fv::watch::Scope step(fv::watch::Side::kMain, fv::watch::Stage::kPlaceholders);
+						fv::Screen::PreloadSlotTextures();
+					} else {
+						fv::log::info("placeholder textures: not loaded now (bLoadPlaceholdersOnLoad=0); each loads when its first video starts");
+					}
 				}
 			}
 			break;

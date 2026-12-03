@@ -5,6 +5,7 @@
 #include "Compositor.h"
 #include "Remote.h"
 #include "Settings.h"
+#include "Watchdog.h"
 
 namespace fv
 {
@@ -1370,7 +1371,20 @@ namespace fv
 			return;
 		}
 		tasks->AddTask([this]() {
-			Maintain();
+			// A menu that pauses the game (Esc, Pip-Boy, LooksMenu...) is open: the screens are paused already
+			// (IsGamePaused) and there's nothing to keep up, so leave the game alone until it closes. Build mode
+			// doesn't pause the game, so it still goes through Maintain.
+			static bool skipping = false;
+			auto*       ui = RE::UI::GetSingleton();
+			const bool  pausedByMenu = ui && (ui->menuMode != 0 || ui->freezeFramePause != 0) && !menus::Open(menus::kWorkshop);
+			if (pausedByMenu != skipping) {
+				skipping = pausedByMenu;
+				log::info("upkeep: {}", pausedByMenu ? "a menu paused the game; screen upkeep waits until it closes" : "game running again; screen upkeep resumes");
+			}
+			if (!pausedByMenu) {
+				watch::Scope step(watch::Side::kMain, watch::Stage::kMaintain);
+				Maintain();
+			}
 			_maintainPending = false;
 		});
 	}
@@ -2081,9 +2095,13 @@ namespace fv
 		++_frame;
 		const auto& settings = Settings::Get();
 		if (settings.enableHotkeys) {
+			watch::Scope step(watch::Side::kRender, watch::Stage::kHotkeys);
 			PollHotkeys();
 		}
-		Remote::Tick();
+		{
+			watch::Scope step(watch::Side::kRender, watch::Stage::kRemote);
+			Remote::Tick();
+		}
 		if (_frame % 10 == 0) {
 			ScheduleMaintain();
 		}
