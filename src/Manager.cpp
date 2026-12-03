@@ -5,6 +5,7 @@
 #include "Compositor.h"
 #include "Remote.h"
 #include "Settings.h"
+#include "Tasks.h"
 #include "Watchdog.h"
 
 namespace fv
@@ -18,7 +19,7 @@ namespace fv
 		void Notify(const std::string& a_message)
 		{
 			log::info("{}", a_message);
-			if (auto* tasks = F4SE::GetTaskInterface()) {
+			if (auto* tasks = ::fv::tasks::Queue()) {
 				tasks->AddTask([m = a_message]() { RE::SendHUDMessage::ShowHUDMessage(m.c_str(), nullptr, false, false); });
 			}
 		}
@@ -1331,7 +1332,7 @@ namespace fv
 			}
 			if (best != _sleepers.end() && now - _lastWake >= std::chrono::milliseconds(300)) {
 				_lastWake = now;
-				if (auto* tasks = F4SE::GetTaskInterface()) {
+				if (auto* tasks = ::fv::tasks::Queue()) {
 					tasks->AddTask([this, s = *best]() {
 						auto r = s.ref.get();
 						if (!r) {
@@ -1365,23 +1366,13 @@ namespace fv
 		if (_maintainPending.exchange(true)) {
 			return;
 		}
-		auto* tasks = F4SE::GetTaskInterface();
+		auto* tasks = ::fv::tasks::Queue();
 		if (!tasks) {
 			_maintainPending = false;
 			return;
 		}
 		tasks->AddTask([this]() {
-			// A menu that pauses the game (Esc, Pip-Boy, LooksMenu...) is open: the screens are paused already
-			// (IsGamePaused) and there's nothing to keep up, so leave the game alone until it closes. Build mode
-			// doesn't pause the game, so it still goes through Maintain.
-			static bool skipping = false;
-			auto*       ui = RE::UI::GetSingleton();
-			const bool  pausedByMenu = ui && (ui->menuMode != 0 || ui->freezeFramePause != 0) && !menus::Open(menus::kWorkshop);
-			if (pausedByMenu != skipping) {
-				skipping = pausedByMenu;
-				log::info("upkeep: {}", pausedByMenu ? "a menu paused the game; screen upkeep waits until it closes" : "game running again; screen upkeep resumes");
-			}
-			if (!pausedByMenu) {
+			{
 				watch::Scope step(watch::Side::kMain, watch::Stage::kMaintain);
 				Maintain();
 			}
@@ -2070,7 +2061,7 @@ namespace fv
 			}
 			const bool down = (::GetAsyncKeyState(keys[i]) & 0x8000) != 0;
 			if (down && !_keyWasDown[i]) {
-				auto*      tasks = F4SE::GetTaskInterface();
+				auto*      tasks = ::fv::tasks::Queue();
 				const bool shift = (::GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 				const bool ctrl = (::GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
 				if (tasks) {
@@ -2187,7 +2178,7 @@ namespace fv
 					} else if (p.kind == SourceKind::kVideo) {
 						if (!p.advancePending) {
 							p.advancePending = true;
-							if (auto* tasks = F4SE::GetTaskInterface()) {
+							if (auto* tasks = ::fv::tasks::Queue()) {
 								tasks->AddTask([this, id = p.formID]() {
 									if (auto* ref = RE::TESForm::GetFormByID<RE::TESObjectREFR>(id); ref && ref->Get3D()) {
 										RemoteStep(ref, +1);

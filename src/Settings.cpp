@@ -204,7 +204,6 @@ namespace fv
 		aimDistance = std::max(100.0f, ReadFloat(L"General", L"fAimDistance", aimDistance));
 		keyRemote = ReadInt(L"General", L"iKeyRemote", keyRemote);
 		controller = ReadBool(L"General", L"bController", controller);
-		loadPlaceholdersOnLoad = ReadBool(L"General", L"bLoadPlaceholdersOnLoad", loadPlaceholdersOnLoad);
 
 		const auto names = Narrow(ReadString(L"Screen", L"sScreenNames", L""));
 		if (!names.empty()) {

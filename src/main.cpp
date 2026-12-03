@@ -39,12 +39,8 @@ namespace
 				static bool preloaded = false;
 				if (!preloaded) {
 					preloaded = true;
-					if (fv::Settings::Get().loadPlaceholdersOnLoad) {
-						fv::watch::Scope step(fv::watch::Side::kMain, fv::watch::Stage::kPlaceholders);
-						fv::Screen::PreloadSlotTextures();
-					} else {
-						fv::log::info("placeholder textures: not loaded now (bLoadPlaceholdersOnLoad=0); each loads when its first video starts");
-					}
+					fv::watch::Scope step(fv::watch::Side::kMain, fv::watch::Stage::kPlaceholders);
+					fv::Screen::PreloadSlotTextures();
 				}
 			}
 			break;

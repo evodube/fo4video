@@ -2,6 +2,7 @@
 
 #include "Manager.h"
 #include "Settings.h"
+#include "Tasks.h"
 
 namespace fv::Papyrus
 {
@@ -23,7 +24,7 @@ namespace fv::Papyrus
 		// Papyrus calls arrive on VM threads; all real work happens on the main thread.
 		void OnMain(std::function<void()> a_fn)
 		{
-			if (auto* tasks = F4SE::GetTaskInterface()) {
+			if (auto* tasks = ::fv::tasks::Queue()) {
 				tasks->AddTask(std::move(a_fn));
 			}
 		}

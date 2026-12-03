@@ -3,6 +3,7 @@
 #include "Manager.h"
 #include "Screen.h"
 #include "Settings.h"
+#include "Tasks.h"
 
 #include "F4SEMenuFramework.h"
 
@@ -39,7 +40,7 @@ namespace fv::Remote
 		void Notify(const std::string& a_message)
 		{
 			log::info("{}", a_message);
-			if (auto* tasks = F4SE::GetTaskInterface()) {
+			if (auto* tasks = ::fv::tasks::Queue()) {
 				tasks->AddTask([m = a_message]() { RE::SendHUDMessage::ShowHUDMessage(m.c_str(), nullptr, false, false); });
 			}
 		}
@@ -47,7 +48,7 @@ namespace fv::Remote
 		// runs a_fn on the main thread: the remote's UI thread never takes the manager's lock itself
 		void OnMain(std::function<void()> a_fn)
 		{
-			if (auto* tasks = F4SE::GetTaskInterface()) {
+			if (auto* tasks = ::fv::tasks::Queue()) {
 				tasks->AddTask(std::move(a_fn));
 			}
 		}
@@ -55,7 +56,7 @@ namespace fv::Remote
 		// the same, for a button press: logged when it's sent and when the game runs it (sliders aren't, they'd flood the log)
 		void OnMainLogged(std::function<void()> a_fn)
 		{
-			if (auto* tasks = F4SE::GetTaskInterface()) {
+			if (auto* tasks = ::fv::tasks::Queue()) {
 				log::info("remote: sent to the game");
 				tasks->AddTask([fn = std::move(a_fn)]() {
 					log::info("game: running it");
@@ -79,7 +80,7 @@ namespace fv::Remote
 		// Runs a_fn(ref) on the main thread for the screen a_formID.
 		void Post(std::uint32_t a_formID, std::function<void(RE::TESObjectREFR*)> a_fn)
 		{
-			auto* tasks = F4SE::GetTaskInterface();
+			auto* tasks = ::fv::tasks::Queue();
 			if (!tasks || a_formID == 0) {
 				return;
 			}
@@ -1243,7 +1244,7 @@ namespace fv::Remote
 
 		void ApplyNow()
 		{
-			if (auto* tasks = F4SE::GetTaskInterface()) {
+			if (auto* tasks = ::fv::tasks::Queue()) {
 				tasks->AddTask([]() { Manager::Get().RebindAll(); });
 			}
 		}
@@ -1405,7 +1406,7 @@ namespace fv::Remote
 			dirty |= RadioButton("sRGB", &s.srgb, 1);
 			Tip("Try Linear or sRGB if colours look washed out or too dark.");
 			if (Button("Apply to the screens playing now")) {
-				if (auto* tasks = F4SE::GetTaskInterface()) {
+				if (auto* tasks = ::fv::tasks::Queue()) {
 					tasks->AddTask([]() { Manager::Get().RebindAll(); });
 				}
 			}
@@ -1527,7 +1528,7 @@ namespace fv::Remote
 			TextWrapped("Aim at a TV, projector or the drive-in screen and press the remote key (F6 by default) to control it. "
 						"Screens playing right now:");
 			if (Button("All screens here on")) {
-				if (auto* tasks = F4SE::GetTaskInterface()) {
+				if (auto* tasks = ::fv::tasks::Queue()) {
 					tasks->AddTask([]() { Manager::Get().AllScreens(nullptr, true); });
 				}
 			}
@@ -1535,7 +1536,7 @@ namespace fv::Remote
 				"The remote's ALL button plays the video on the screen you're aiming at.");
 			SameLine();
 			if (Button("All screens here off")) {
-				if (auto* tasks = F4SE::GetTaskInterface()) {
+				if (auto* tasks = ::fv::tasks::Queue()) {
 					tasks->AddTask([]() { Manager::Get().AllScreens(nullptr, false); });
 				}
 			}
@@ -1590,7 +1591,7 @@ namespace fv::Remote
 				return;
 			}
 			on = a_on;
-			auto* tasks = F4SE::GetTaskInterface();
+			auto* tasks = ::fv::tasks::Queue();
 			if (!tasks) {
 				return;
 			}
@@ -1725,7 +1726,7 @@ namespace fv::Remote
 		}
 		altWas = alt;
 		if (g_window->BlockUserInput.load()) {
-			if (auto* tasks = F4SE::GetTaskInterface()) {
+			if (auto* tasks = ::fv::tasks::Queue()) {
 				tasks->AddTask([]() { WatchFreeze(); });
 			}
 		}
